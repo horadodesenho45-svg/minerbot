@@ -1,3 +1,5 @@
+import type { GarimpoScore } from '../score/garimpo-score'
+
 export type RankingType = 'bestsellers' | 'rising'
 export type WindowDays = 7 | 30
 
@@ -117,6 +119,8 @@ export interface RankedProduct {
   entry: RankingEntry
   /** avg price × commission %; null when either input is unavailable. */
   earningPerSaleBrl: number | null
+  /** Garimpo Score relative to products of the same window. */
+  score: GarimpoScore
 }
 
 export interface CategoryTotal {

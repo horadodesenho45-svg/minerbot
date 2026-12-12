@@ -1,4 +1,5 @@
 import 'server-only'
+import { scoreRankedProducts } from '../score/garimpo-score'
 import { jsonCatalogRepository } from './sources/json-repository'
 import type {
   CatalogRepository,
@@ -19,12 +20,27 @@ function earningPerSale(entry: RankingEntry): number | null {
   return (entry.avgPriceBrl * entry.commissionPct) / 100
 }
 
+/**
+ * Joins rankings with products and scores them. Scores are recomputed from
+ * the repository data on every call, so a catalog update re-ranks products
+ * automatically; percentiles are always taken within a single window.
+ */
 function join(entries: RankingEntry[], products: Product[]): RankedProduct[] {
   const index = new Map(products.map((p) => [p.id, p]))
-  return entries.flatMap((entry) => {
-    const product = index.get(entry.productId)
-    return product ? [{ product, entry, earningPerSaleBrl: earningPerSale(entry) }] : []
-  })
+  return scoreRankedProducts(
+    entries.flatMap((entry) => {
+      const product = index.get(entry.productId)
+      return product ? [{ product, entry, earningPerSaleBrl: earningPerSale(entry) }] : []
+    }),
+  )
+}
+
+async function rankedProducts(windowDays: WindowDays): Promise<RankedProduct[]> {
+  const [entries, products] = await Promise.all([
+    repository.getRankingEntries(windowDays),
+    repository.getProducts(),
+  ])
+  return join(entries, products)
 }
 
 function isGrowing(e: RankingEntry): boolean {
@@ -40,24 +56,19 @@ export const catalogService = {
   getMeta: () => repository.getMeta(),
   getCategoryTotals: () => repository.getCategoryTotals(),
 
-  async getRankedProducts(windowDays: WindowDays): Promise<RankedProduct[]> {
-    const [entries, products] = await Promise.all([
-      repository.getRankingEntries(windowDays),
-      repository.getProducts(),
-    ])
-    return join(entries, products)
-  },
+  getRankedProducts: rankedProducts,
 
   async getProductDetail(id: string): Promise<ProductDetail | null> {
     const product = await repository.getProductById(id)
     if (!product) return null
     const entries = await repository.getRankingEntriesForProduct(id)
-    return {
-      product,
-      rankings: entries
-        .sort((a, b) => b.windowDays - a.windowDays)
-        .map((entry) => ({ product, entry, earningPerSaleBrl: earningPerSale(entry) })),
-    }
+    const windows = [...new Set(entries.map((e) => e.windowDays))]
+    const scoredWindows = await Promise.all(windows.map(rankedProducts))
+    const rankings = scoredWindows
+      .flat()
+      .filter((r) => r.product.id === id)
+      .sort((a, b) => b.entry.windowDays - a.entry.windowDays)
+    return { product, rankings }
   },
 
   async getDashboardSummary(): Promise<DashboardSummary> {

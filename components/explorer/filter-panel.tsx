@@ -1,5 +1,6 @@
 'use client'
 
+import { INSUFFICIENT_LABEL, TIERS } from '@/lib/score/garimpo-score'
 import type { Filters } from './explorer-logic'
 
 const FIELD =
@@ -34,7 +35,7 @@ function NumberField({
           value={value}
           placeholder={placeholder}
           onChange={(e) => onChange(e.target.value)}
-          className={`${FIELD} tabular ${suffix ? 'pr-9' : ''}`}
+          className={`${FIELD} tabular ${suffix ? 'pr-12' : ''}`}
         />
         {suffix && (
           <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground">
@@ -82,6 +83,21 @@ export function FilterPanel({
       <NumberField id="f-min-commission" label="Comissão mín." suffix="%" value={filters.minCommission} onChange={(v) => onChange({ minCommission: v })} />
       <NumberField id="f-min-growth" label="Crescimento mín." suffix="%" value={filters.minGrowth} onChange={(v) => onChange({ minGrowth: v })} />
       <NumberField id="f-min-creators" label="Criadores mín." value={filters.minCreators} onChange={(v) => onChange({ minCreators: v })} />
+      <div className="col-span-2 flex flex-col gap-1.5 md:col-span-2 xl:col-span-2">
+        <label htmlFor="f-tier" className="text-xs text-muted-foreground">
+          Classificação Garimpo
+        </label>
+        <select id="f-tier" value={filters.tier} onChange={(e) => onChange({ tier: e.target.value })} className={FIELD}>
+          <option value="all">Todas as classificações</option>
+          {TIERS.map((t) => (
+            <option key={t.key} value={t.key}>
+              {t.label} ({t.min}+)
+            </option>
+          ))}
+          <option value="insufficient">{INSUFFICIENT_LABEL}</option>
+        </select>
+      </div>
+      <NumberField id="f-min-score" label="Score mín." suffix="/100" value={filters.minScore} onChange={(v) => onChange({ minScore: v })} />
     </div>
   )
 }

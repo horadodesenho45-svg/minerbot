@@ -1,13 +1,14 @@
 import Link from 'next/link'
 import { ProductThumb } from '@/components/product/product-thumb'
 import { GrowthValue } from '@/components/product/growth-value'
+import { ScoreBadge } from '@/components/score/score-badge'
 import type { RankedProduct } from '@/lib/data/types'
 import { formatBRL, formatInt } from '@/lib/format'
 
 export function RankedList({ items }: { items: RankedProduct[] }) {
   return (
     <ol className="flex flex-col">
-      {items.map(({ product, entry }) => (
+      {items.map(({ product, entry, score }) => (
         <li key={`${entry.ranking}-${product.id}`}>
           <Link
             href={`/produto/${product.id}`}
@@ -25,6 +26,7 @@ export function RankedList({ items }: { items: RankedProduct[] }) {
                 {product.categoryLabel} · {formatInt(entry.estimatedUnits, true)} un.
               </span>
             </div>
+            <ScoreBadge score={score} className="hidden sm:inline-flex" />
             <div className="flex shrink-0 flex-col items-end gap-0.5">
               <span className="text-sm font-medium text-foreground tabular">
                 {formatBRL(entry.estimatedRevenueBrl, true)}

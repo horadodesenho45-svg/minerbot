@@ -6,6 +6,7 @@ import { GrowthValue } from '@/components/product/growth-value'
 import { ProductThumb } from '@/components/product/product-thumb'
 import { AvailabilityBadge } from '@/components/product/availability-badge'
 import { AnalyzeButton, CreateVideoButton, FavoriteButton } from '@/components/product/product-actions'
+import { ScoreBadge } from '@/components/score/score-badge'
 import type { RankedProduct } from '@/lib/data/types'
 import { formatBRL, formatInt, formatPct } from '@/lib/format'
 
@@ -47,6 +48,7 @@ export function ProductCard({ item, showPeriod = false }: { item: RankedProduct;
             {entry.windowDays} dias
           </Badge>
         )}
+        <ScoreBadge score={item.score} showLabel />
         <GrowthValue pct={entry.growthPct} tenX={entry.growth10xOrMore} className="ml-auto text-sm" />
       </div>
 

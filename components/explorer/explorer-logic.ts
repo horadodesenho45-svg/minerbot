@@ -2,6 +2,7 @@ import type { RankedProduct } from '@/lib/data/types'
 
 export type SortKey =
   | 'rank'
+  | 'score'
   | 'revenue'
   | 'units'
   | 'price'
@@ -12,6 +13,7 @@ export type SortKey =
 
 export const SORT_LABELS: Record<SortKey, string> = {
   rank: 'Posição no ranking',
+  score: 'Garimpo Score',
   revenue: 'Faturamento estimado',
   units: 'Unidades vendidas',
   price: 'Preço médio',
@@ -31,9 +33,14 @@ export interface Filters {
   minCommission: string
   minGrowth: string
   minCreators: string
+  minScore: string
+  /** 'all' | ScoreTier | 'insufficient' */
+  tier: string
 }
 
 export const EMPTY_FILTERS: Filters = {
+  minScore: '',
+  tier: 'all',
   query: '',
   category: 'all',
   minPrice: '',
@@ -62,6 +69,8 @@ function sortValue(p: RankedProduct, key: SortKey): number | null {
   switch (key) {
     case 'rank':
       return e.rank
+    case 'score':
+      return p.score.score
     case 'revenue':
       return e.estimatedRevenueBrl
     case 'units':
@@ -95,9 +104,13 @@ export function applyFilters(items: RankedProduct[], f: Filters): RankedProduct[
   const minCommission = toNum(f.minCommission)
   const minGrowth = toNum(f.minGrowth)
   const minCreators = toNum(f.minCreators)
+  const minScore = toNum(f.minScore)
 
   return items.filter((p) => {
     const e = p.entry
+    if (!passesMin(p.score.score, minScore)) return false
+    if (f.tier === 'insufficient' && p.score.status !== 'insufficient') return false
+    if (f.tier !== 'all' && f.tier !== 'insufficient' && p.score.tier !== f.tier) return false
     if (q && !normalize(`${p.product.name} ${p.product.categoryLabel}`).includes(q)) return false
     if (f.category !== 'all' && p.product.category !== f.category) return false
     if (!passesMin(e.avgPriceBrl, minPrice)) return false

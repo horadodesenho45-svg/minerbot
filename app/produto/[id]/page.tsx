@@ -12,6 +12,7 @@ import { ProductGallery } from '@/components/product/product-gallery'
 import { ListingSummary } from '@/components/product/listing-summary'
 import { ListingDetails } from '@/components/product/listing-details'
 import { AvailabilityBadge } from '@/components/product/availability-badge'
+import { GarimpoScorePanel } from '@/components/score/garimpo-score-panel'
 import { catalogService } from '@/lib/data/catalog-service'
 import { formatBRL, formatDate, formatInt, formatPct, formatRange } from '@/lib/format'
 
@@ -109,7 +110,7 @@ export default async function ProductPage({ params }: { params: Params }) {
         </p>
       )}
 
-      {rankings.map(({ entry, earningPerSaleBrl }) => {
+      {rankings.map(({ entry, earningPerSaleBrl, score }) => {
         const stats = [
           { label: 'Faturamento estimado', value: formatBRL(entry.estimatedRevenueBrl) },
           { label: 'Unidades vendidas', value: formatInt(entry.estimatedUnits) },
@@ -119,8 +120,9 @@ export default async function ProductPage({ params }: { params: Params }) {
           { label: 'Criadores', value: formatInt(entry.creators) },
         ]
         return (
+          <div key={entry.windowDays} className="flex flex-col gap-4">
+          <GarimpoScorePanel score={score} />
           <SectionCard
-            key={entry.windowDays}
             title={`${entry.ranking === 'bestsellers' ? 'Mais vendidos' : 'Radar em alta'} · ${entry.windowDays} dias`}
             description={`${formatRange(entry.windowStart, entry.windowEnd)} · posição #${entry.rank} · coletado em ${formatDate(entry.retrievedOn)}`}
             action={<GrowthValue pct={entry.growthPct} tenX={entry.growth10xOrMore} className="text-sm" />}
@@ -139,6 +141,7 @@ export default async function ProductPage({ params }: { params: Params }) {
               </div>
             </div>
           </SectionCard>
+          </div>
         )
       })}
 

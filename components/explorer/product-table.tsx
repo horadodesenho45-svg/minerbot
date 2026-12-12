@@ -6,12 +6,14 @@ import { GrowthValue } from '@/components/product/growth-value'
 import { ProductThumb } from '@/components/product/product-thumb'
 import { AvailabilityBadge } from '@/components/product/availability-badge'
 import { CreateVideoButton, FavoriteButton } from '@/components/product/product-actions'
+import { ScoreBadge } from '@/components/score/score-badge'
 import type { RankedProduct } from '@/lib/data/types'
 import { formatBRL, formatInt, formatPct } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { SortKey } from './explorer-logic'
 
 const COLUMNS: { key: SortKey; label: string }[] = [
+  { key: 'score', label: 'Score' },
   { key: 'price', label: 'Preço médio' },
   { key: 'revenue', label: 'Faturamento' },
   { key: 'units', label: 'Vendas' },
@@ -73,7 +75,7 @@ export function ProductTable({
           </tr>
         </thead>
         <tbody>
-          {items.map(({ product, entry, earningPerSaleBrl }) => (
+          {items.map(({ product, entry, earningPerSaleBrl, score }) => (
             <tr
               key={`${entry.windowDays}-${product.id}`}
               className="border-b border-border transition-colors last:border-0 hover:bg-secondary/60"
@@ -96,6 +98,9 @@ export function ProductTable({
                     </span>
                   </div>
                 </div>
+              </td>
+              <td className="px-3 py-2.5 text-right">
+                <ScoreBadge score={score} />
               </td>
               <td className="px-3 py-2.5 text-right tabular">{formatBRL(entry.avgPriceBrl)}</td>
               <td className="px-3 py-2.5 text-right font-medium tabular">
