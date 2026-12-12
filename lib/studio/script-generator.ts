@@ -20,13 +20,24 @@ export function shortProductName(name: string, maxWords = 6): string {
  * bullet lines or sentences of a readable length. Returns [] when the
  * description is missing so the UI asks the user to fill them in.
  */
+const STORE_BOILERPLATE =
+  /\b(bem[- ]?vind[oa]s?|nossa loja|somos uma loja|loja respons[aá]vel|atendimento|entre em contato|contate-nos|fale conosco|avalia[çc][aã]o de 5|5 estrelas|desejamos que|obrigad[oa] por|agradecemos|siga (a|nossa)|chat|reembolso|devolu[çc][aã]o|garantia de satisfa|embala(mos|gem segura)|antes do envio|durante o transporte|prazo de entrega|frete|envio r[aá]pido|enviamos)/i
+
 export function extractListedBenefits(description: string | null): string[] {
   if (!description) return []
   const candidates = description
     .split(/\n+|(?<=[.!?])\s+/)
-    .map((line) => line.replace(/^[\s•\-–*✓✔·\d.)]+/, '').trim())
+    .map((line) =>
+      line
+        .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}]/gu, '')
+        .replace(/^[\s•\-–*✓✔·【】\[\]\d.):]+/, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
     .filter((line) => line.length >= 20 && line.length <= 160)
     .filter((line) => !/https?:\/\//i.test(line))
+    .filter((line) => !STORE_BOILERPLATE.test(line))
+    .filter((line) => !line.endsWith(':'))
   const unique: string[] = []
   for (const line of candidates) {
     const key = line.toLowerCase()
