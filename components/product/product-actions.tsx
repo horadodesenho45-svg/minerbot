@@ -73,7 +73,7 @@ export function CreateVideoButton({
       size={size}
       className={className}
       nativeButton={false}
-      render={<Link href={`/estudio?produto=${encodeURIComponent(productId)}`} />}
+      render={<Link href={`/estudio/criar?produto=${encodeURIComponent(productId)}`} />}
     >
       <Sparkles aria-hidden="true" />
       <span className={cn(compact && 'sr-only')}>Criar vídeo com IA</span>

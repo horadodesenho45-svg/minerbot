@@ -33,8 +33,8 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Criação',
     items: [
-      { title: 'Estúdio IA', href: '/estudio', icon: Sparkles, soon: true },
-      { title: 'Meus projetos', href: '/projetos', icon: FolderKanban, soon: true },
+      { title: 'Estúdio IA', href: '/estudio', icon: Sparkles },
+      { title: 'Meus projetos', href: '/projetos', icon: FolderKanban },
       { title: 'Favoritos', href: '/favoritos', icon: Star },
     ],
   },

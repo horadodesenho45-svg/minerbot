@@ -57,6 +57,7 @@ export const catalogService = {
   getCategoryTotals: () => repository.getCategoryTotals(),
 
   getRankedProducts: rankedProducts,
+  getProducts: () => repository.getProducts(),
 
   async getProductDetail(id: string): Promise<ProductDetail | null> {
     const product = await repository.getProductById(id)

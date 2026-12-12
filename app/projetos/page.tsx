@@ -1,16 +1,26 @@
 import type { Metadata } from 'next'
-import { FolderKanban } from 'lucide-react'
-import { ComingSoon } from '@/components/coming-soon'
+import Link from 'next/link'
+import { Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/page-header'
+import { ProjectsList } from '@/components/studio/projects-list'
 
 export const metadata: Metadata = { title: 'Meus projetos' }
 
 export default function ProjectsPage() {
   return (
-    <ComingSoon
-      title="Meus projetos"
-      icon={FolderKanban}
-      description="Organize roteiros e vídeos criados no Estúdio IA por produto e campanha."
-      planned={['Histórico de criações', 'Status por campanha', 'Duplicar e editar roteiros', 'Desempenho pós-publicação']}
-    />
+    <>
+      <PageHeader
+        title="Meus projetos"
+        description="Projetos do Estúdio IA salvos neste navegador. Abra, renomeie, duplique ou exclua."
+        actions={
+          <Button nativeButton={false} render={<Link href="/estudio/criar" />}>
+            <Plus data-icon="inline-start" aria-hidden="true" />
+            Novo projeto
+          </Button>
+        }
+      />
+      <ProjectsList />
+    </>
   )
 }
