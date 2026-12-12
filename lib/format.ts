@@ -42,8 +42,15 @@ export function growthTone(pct: number | null, tenX: boolean | null): 'up' | 'do
 
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return NOT_AVAILABLE
-  const [y, m, d] = iso.split('-')
+  const [y, m, d] = iso.slice(0, 10).split('-')
   return y && m && d ? `${d}/${m}/${y}` : iso
+}
+
+const ratingFmt = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+export function formatRating(v: number | null | undefined): string {
+  if (v === null || v === undefined) return NOT_AVAILABLE
+  return ratingFmt.format(v)
 }
 
 export function formatRange(start: string, end: string): string {

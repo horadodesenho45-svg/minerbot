@@ -16,6 +16,62 @@ export interface CatalogMeta {
   dataEnd: string
   categoryWindow: DataWindow
   risingPriorWindow: DataWindow | null
+  enrichment: EnrichmentMeta | null
+}
+
+export interface EnrichmentMeta {
+  source: string
+  /** ISO date (YYYY-MM-DD) of the most recent listing snapshot. */
+  scrapedOn: string | null
+  note: string | null
+  queried: number | null
+  ok: number | null
+  notFound: number | null
+  available: number | null
+  unavailable: number | null
+}
+
+export type Availability = 'available' | 'unavailable' | 'unknown'
+
+export interface ProductVariant {
+  skuId: string
+  options: string
+  price: number | null
+  listPrice: number | null
+  discountPercent: number | null
+  stock: number | null
+  available: boolean | null
+}
+
+/**
+ * Listing snapshot collected from the TikTok Shop page (Apify).
+ * Kept apart from the TokConnect ranking metrics: `price` is the price seen at
+ * scrape time, not the historical average, and `listingSoldCount` has no
+ * confirmed period, so it must never be shown as 7/30-day sales.
+ */
+export interface ProductEnrichment {
+  source: string
+  scrapedAt: string | null
+  title: string | null
+  price: number | null
+  listPrice: number | null
+  discountPercent: number | null
+  priceRange: [number, number] | null
+  url: string | null
+  seller: string | null
+  listingSoldCount: number | null
+  rating: number | null
+  reviewsCount: number | null
+  stock: number | null
+  variants: ProductVariant[]
+  specifications: { label: string; value: string }[]
+  /** Brand as declared in the listing specifications. */
+  brandFromSpecifications: string | null
+  /** Brand field returned by the scraper; may contradict the specifications. */
+  brandListed: string | null
+  brandConflict: boolean
+  categoryPath: string[]
+  error: string | null
 }
 
 export interface Product {
@@ -27,7 +83,11 @@ export interface Product {
   launchDate: string | null
   tiktokUrl: string | null
   imageUrl: string | null
+  /** Deduplicated gallery, cover image first. */
+  imageUrls: string[]
   description: string | null
+  availability: Availability
+  enrichment: ProductEnrichment | null
 }
 
 export interface RankingEntry {

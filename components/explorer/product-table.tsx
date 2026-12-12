@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { GrowthValue } from '@/components/product/growth-value'
 import { ProductThumb } from '@/components/product/product-thumb'
+import { AvailabilityBadge } from '@/components/product/availability-badge'
 import { CreateVideoButton, FavoriteButton } from '@/components/product/product-actions'
 import type { RankedProduct } from '@/lib/data/types'
 import { formatBRL, formatInt, formatPct } from '@/lib/format'
@@ -36,6 +37,7 @@ export function ProductTable({
     const Icon = !active ? ArrowUpDown : sortDir === 'asc' ? ArrowUp : ArrowDown
     return (
       <th
+        key={key}
         scope="col"
         aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
         className={cn('px-3 py-2.5 font-medium whitespace-nowrap', align === 'right' && 'text-right')}
@@ -88,7 +90,10 @@ export function ProductTable({
                     >
                       {product.name}
                     </Link>
-                    <span className="truncate text-xs text-muted-foreground">{product.categoryLabel}</span>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate text-xs text-muted-foreground">{product.categoryLabel}</span>
+                      <AvailabilityBadge availability={product.availability} className="h-4 px-1.5 text-[10px]" />
+                    </span>
                   </div>
                 </div>
               </td>

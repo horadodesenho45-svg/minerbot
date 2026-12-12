@@ -1,12 +1,15 @@
 import 'server-only'
-import raw from '@/data/catalogo-tiktok-shop-br.json'
+import raw from '@/data/catalogo-garimpo-completo.json'
 import { translateCategory } from '../categories'
 import type {
   CatalogMeta,
   CatalogRepository,
   CategoryTotal,
   DataWindow,
+  EnrichmentMeta,
   Product,
+  ProductEnrichment,
+  ProductVariant,
   RankingEntry,
   RankingType,
   WindowDays,
@@ -30,8 +33,67 @@ function toWindow(v: unknown): DataWindow | null {
   return days && start && end ? { days, start, end } : null
 }
 
+function toVariant(v: unknown): ProductVariant | null {
+  if (!v || typeof v !== 'object') return null
+  const r = v as RawRecord
+  const options = str(r.options)
+  if (!options) return null
+  return {
+    skuId: id(r.skuId),
+    options,
+    price: num(r.price),
+    listPrice: num(r.listPrice),
+    discountPercent: num(r.discountPercent),
+    stock: num(r.stock),
+    available: bool(r.available),
+  }
+}
+
+function toEnrichment(v: unknown): ProductEnrichment | null {
+  if (!v || typeof v !== 'object') return null
+  const r = v as RawRecord
+  const range = Array.isArray(r.priceRange) ? r.priceRange.map(num) : null
+  const specs =
+    r.specifications && typeof r.specifications === 'object'
+      ? Object.entries(r.specifications as RawRecord)
+          // Brand is presented separately with its verification status.
+          .filter(([label]) => label.toLowerCase() !== 'brand')
+          .map(([label, value]) => ({ label, value: str(value) }))
+          .filter((s): s is { label: string; value: string } => s.value !== null)
+      : []
+  return {
+    source: str(r.source) ?? 'Apify',
+    scrapedAt: str(r.scrapedAt),
+    title: str(r.title),
+    price: num(r.price),
+    listPrice: num(r.listPrice),
+    discountPercent: num(r.discountPercent),
+    priceRange: range && range.length === 2 && range[0] !== null && range[1] !== null ? [range[0], range[1]] : null,
+    url: str(r.url),
+    seller: str(r.seller),
+    listingSoldCount: num(r.sold),
+    rating: num(r.rating),
+    reviewsCount: num(r.reviewsCount),
+    stock: num(r.stock),
+    variants: Array.isArray(r.variants)
+      ? r.variants.map(toVariant).filter((x): x is ProductVariant => x !== null)
+      : [],
+    specifications: specs,
+    brandFromSpecifications: str(r.brand_from_specifications),
+    brandListed: str(r.brand),
+    brandConflict: r.brand_conflict === true,
+    categoryPath: Array.isArray(r.categories) ? r.categories.map(str).filter((c): c is string => c !== null) : [],
+    error: str(r.error),
+  }
+}
+
 function toProduct(r: RawRecord): Product {
   const category = str(r.category) ?? ''
+  const imageUrl = str(r.image_url)
+  const gallery = Array.isArray(r.image_urls) ? r.image_urls.map(str).filter((u): u is string => u !== null) : []
+  const imageUrls = [...new Set(imageUrl ? [imageUrl, ...gallery] : gallery)]
+  const details = r.product_details as RawRecord | undefined
+  const available = details ? bool(details.available) : null
   return {
     id: id(r.id),
     name: str(r.name) ?? 'Não disponível',
@@ -39,8 +101,11 @@ function toProduct(r: RawRecord): Product {
     categoryLabel: translateCategory(category),
     launchDate: str(r.launch_date),
     tiktokUrl: str(r.tiktok_url),
-    imageUrl: str(r.image_url),
+    imageUrl: imageUrl ?? imageUrls[0] ?? null,
+    imageUrls,
     description: str(r.description),
+    availability: available === true ? 'available' : available === false ? 'unavailable' : 'unknown',
+    enrichment: toEnrichment(details),
   }
 }
 
@@ -91,6 +156,26 @@ const meta: CatalogMeta = {
   dataEnd: str(data.data_end) ?? '',
   categoryWindow: toWindow(data.category_window) ?? { days: 7, start: '', end: '' },
   risingPriorWindow: toWindow(data.rising_prior_window),
+  enrichment: toEnrichmentMeta(),
+}
+
+function toEnrichmentMeta(): EnrichmentMeta | null {
+  const summary = (data.enrichment_summary as RawRecord | undefined) ?? null
+  const scraped = products
+    .map((p) => p.enrichment?.scrapedAt?.slice(0, 10) ?? null)
+    .filter((d): d is string => d !== null)
+    .sort()
+  if (!summary && scraped.length === 0) return null
+  return {
+    source: products.find((p) => p.enrichment)?.enrichment?.source ?? 'Apify',
+    scrapedOn: scraped.at(-1) ?? null,
+    note: str(data.enrichment_note),
+    queried: summary ? num(summary.queried) : null,
+    ok: summary ? num(summary.ok) : null,
+    notFound: summary ? num(summary.not_found) : null,
+    available: summary ? num(summary.available) : null,
+    unavailable: summary ? num(summary.unavailable) : null,
+  }
 }
 
 const categoryTotals: CategoryTotal[] = ((data.category_totals as RawRecord[]) ?? []).map((c) => {

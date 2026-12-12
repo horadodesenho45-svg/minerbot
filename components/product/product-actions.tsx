@@ -15,7 +15,7 @@ export function FavoriteButton({
 }: {
   productId: string
   productName: string
-  size?: 'icon-sm' | 'sm' | 'default'
+  size?: 'icon-sm' | 'sm' | 'default' | 'lg'
   withLabel?: boolean
 }) {
   const { isFavorite, toggle } = useFavorites()
@@ -61,14 +61,17 @@ export function CreateVideoButton({
   productId,
   size = 'sm',
   compact = false,
+  className,
 }: {
   productId: string
   size?: 'sm' | 'default' | 'lg'
   compact?: boolean
+  className?: string
 }) {
   return (
     <Button
       size={size}
+      className={className}
       nativeButton={false}
       render={<Link href={`/estudio?produto=${encodeURIComponent(productId)}`} />}
     >

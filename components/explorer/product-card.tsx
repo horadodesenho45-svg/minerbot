@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { GrowthValue } from '@/components/product/growth-value'
 import { ProductThumb } from '@/components/product/product-thumb'
+import { AvailabilityBadge } from '@/components/product/availability-badge'
 import { AnalyzeButton, CreateVideoButton, FavoriteButton } from '@/components/product/product-actions'
 import type { RankedProduct } from '@/lib/data/types'
 import { formatBRL, formatInt, formatPct } from '@/lib/format'
@@ -29,7 +30,10 @@ export function ProductCard({ item, showPeriod = false }: { item: RankedProduct;
           >
             {product.name}
           </Link>
-          <span className="truncate text-xs text-muted-foreground">{product.categoryLabel}</span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-xs text-muted-foreground">{product.categoryLabel}</span>
+            <AvailabilityBadge availability={product.availability} className="h-4 px-1.5 text-[10px]" />
+          </span>
         </div>
         <FavoriteButton productId={product.id} productName={product.name} />
       </div>
