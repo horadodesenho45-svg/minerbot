@@ -1,13 +1,15 @@
 export class AiError extends Error {
-  constructor(
-    /** HTTP status returned by the API, or 0 when the request never reached it. */
-    readonly httpStatus: number,
-    /** Provider status/code, e.g. RESOURCE_EXHAUSTED, invalid_api_key, rate_limit_exceeded. */
-    readonly apiStatus: string,
-    message: string,
-  ) {
+  /** HTTP status returned by the API, or 0 when the request never reached it. */
+  readonly httpStatus: number
+  /** Provider status/code, e.g. RESOURCE_EXHAUSTED, invalid_api_key, rate_limit_exceeded. */
+  readonly apiStatus: string
+
+  // Explicit fields instead of parameter properties so Node's type stripping can run this file in tests.
+  constructor(httpStatus: number, apiStatus: string, message: string) {
     super(message)
     this.name = 'AiError'
+    this.httpStatus = httpStatus
+    this.apiStatus = apiStatus
   }
 }
 
