@@ -70,8 +70,10 @@ export interface VideoScript {
   benefits: string[]
   development: string
   cta: string
-  /** Template origin so the UI can label it honestly. */
-  origin: 'template' | 'edited'
+  /** Current state so the UI can label it honestly. */
+  origin: 'template' | 'gemini' | 'edited'
+  /** Generator that produced the base text; absent in older projects (template). */
+  source?: 'template' | 'gemini'
   templateVariant: number
 }
 
