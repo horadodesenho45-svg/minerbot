@@ -31,7 +31,7 @@ export async function GET(request: Request) {
 
   const limited = takeLimits([{ limiter: STUDIO_LIMITS.statusPerMinute, key: clientKey(request.headers) }])
   if (limited) return limited
-  if (!STUDIO_LIMITS.dailyTokens.hasRoom(64)) {
+  if (!STUDIO_LIMITS.dailyTokens.hasRoom(320)) {
     return guardFailureResponse({ ok: false, status: 429, code: 'DAILY_BUDGET_EXCEEDED', message: 'Cota diária de geração esgotada neste servidor.' })
   }
 
@@ -39,11 +39,12 @@ export async function GET(request: Request) {
   try {
     const result = await generateText({
       prompt: 'Responda somente com a palavra: ok',
-      maxOutputTokens: 16,
+      // Reasoning models (e.g. gpt-oss) spend tokens thinking before answering.
+      maxOutputTokens: 256,
       temperature: 0,
       timeoutMs: 15_000,
     })
-    STUDIO_LIMITS.dailyTokens.record(result.usage.totalTokens, 64)
+    STUDIO_LIMITS.dailyTokens.record(result.usage.totalTokens, 320)
     return NextResponse.json({
       ...base,
       ok: result.text.length > 0,

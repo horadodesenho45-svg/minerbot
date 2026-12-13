@@ -199,6 +199,13 @@ export function isGroundedBenefit(benefit: string, description: string | null): 
   return groundedRatio(normalizeText(benefit), normalizeText(description)) >= 0.6
 }
 
+// Models often quote evidence together with the field label used in the prompt ("Nome: ...").
+const PROMPT_LABEL = /^(nome|categoria|descricao( do anuncio)?|preco( no anuncio)?|titulo) /
+
+export function stripPromptLabel(normalizedEvidence: string): string {
+  return normalizedEvidence.replace(PROMPT_LABEL, '')
+}
+
 export function validateScriptDraft(draft: ScriptDraft, product: ProductEvidence): ValidationIssue[] {
   const corpus = buildCorpus(product)
   const issues: ValidationIssue[] = []
@@ -213,7 +220,7 @@ export function validateScriptDraft(draft: ScriptDraft, product: ProductEvidence
   }
 
   for (const claim of draft.claims) {
-    const evidence = normalizeText(claim.evidence)
+    const evidence = stripPromptLabel(normalizeText(claim.evidence))
     const evidenceFound = evidence.length >= 3 && (corpus.text.includes(evidence) || groundedRatio(evidence, corpus.text) >= 0.9)
     if (!evidenceFound) {
       issues.push({ field: 'claims', rule: 'evidence', excerpt: claim.evidence.slice(0, 120), message: 'A evidência citada não existe nos dados do produto.' })
