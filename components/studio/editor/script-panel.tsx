@@ -8,12 +8,24 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { SCRIPT_VARIANT_COUNT, generateScript, scriptToText } from '@/lib/studio/script-generator'
+import { isAiSource, scriptProviderLabel, scriptSourceOf } from '@/lib/studio/script-source'
 import type { StudioProduct, VideoScript, VideoSettings } from '@/lib/studio/types'
 
 interface AiError {
   httpStatus: number
   code: string
   message: string
+  issues?: { field: string; excerpt: string; message: string }[]
+  draft?: VideoScript
+}
+
+const FIELD_LABELS: Record<string, string> = {
+  hook: 'Gancho',
+  intro: 'Apresentação',
+  benefits: 'Benefícios',
+  development: 'Desenvolvimento',
+  cta: 'CTA',
+  claims: 'Evidências',
 }
 
 type TextField = 'hook' | 'intro' | 'development' | 'cta'
@@ -73,6 +85,8 @@ export function ScriptPanel({
           httpStatus: data?.error?.httpStatus ?? res.status,
           code: data?.error?.code ?? 'UNKNOWN',
           message: data?.error?.message ?? 'Não foi possível gerar o roteiro com a IA.',
+          issues: Array.isArray(data?.error?.issues) ? data.error.issues : undefined,
+          draft: data?.draft ?? undefined,
         })
         return
       }
@@ -84,14 +98,39 @@ export function ScriptPanel({
     }
   }
 
+  const validationFailed = aiError?.code === 'VALIDATION_FAILED'
   const aiErrorBox = aiError && (
-    <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs leading-relaxed text-foreground">
-      <span className="font-medium">
-        IA indisponível ({aiError.code}
-        {aiError.httpStatus ? ` · HTTP ${aiError.httpStatus}` : ''}).
-      </span>{' '}
-      {aiError.message} Você pode usar o template local.
-    </p>
+    <div role="alert" className="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs leading-relaxed text-foreground">
+      <p>
+        <span className="font-medium">
+          {validationFailed ? 'Roteiro reprovado na checagem de fatos' : 'IA indisponível'} ({aiError.code}
+          {aiError.httpStatus && !validationFailed ? ` · HTTP ${aiError.httpStatus}` : ''}).
+        </span>{' '}
+        {aiError.message} {validationFailed ? '' : 'Você pode usar o template local.'}
+      </p>
+      {aiError.issues && aiError.issues.length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {aiError.issues.slice(0, 6).map((issue, i) => (
+            <li key={i}>
+              <span className="font-medium">{FIELD_LABELS[issue.field] ?? issue.field}:</span> {`"${issue.excerpt}"`} — {issue.message}
+            </li>
+          ))}
+        </ul>
+      )}
+      {aiError.draft && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="self-start"
+          onClick={() => {
+            onChange({ ...aiError.draft!, origin: 'edited' })
+            setAiError(null)
+          }}
+        >
+          Abrir rascunho para editar manualmente
+        </Button>
+      )}
+    </div>
   )
 
   if (!ready || !product) {
@@ -129,12 +168,14 @@ export function ScriptPanel({
   }
 
   const edit = (patch: Partial<VideoScript>) => onChange({ ...script, ...patch, origin: 'edited' })
-  const source = script.source ?? (script.origin === 'gemini' ? 'gemini' : 'template')
+  const source = scriptSourceOf(script)
+  const isAi = isAiSource(source)
+  const providerLabel = scriptProviderLabel(script)
 
   function newVariant() {
     if (script!.origin === 'edited' && confirm !== 'variant') return setConfirm('variant')
     setConfirm(null)
-    if (source === 'gemini') return generateWithAi(script!.templateVariant + 1)
+    if (isAi) return generateWithAi(script!.templateVariant + 1)
     onChange(generateScript(product!, settings, (script!.templateVariant + 1) % SCRIPT_VARIANT_COUNT))
   }
 
@@ -158,12 +199,12 @@ export function ScriptPanel({
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="secondary">
-          {source === 'gemini'
-            ? `IA · variação ${script.templateVariant + 1}`
+          {isAi
+            ? `${providerLabel} · variação ${script.templateVariant + 1}`
             : `Modelo ${script.templateVariant + 1} de ${SCRIPT_VARIANT_COUNT}`}
         </Badge>
         <Badge variant="outline">
-          {script.origin === 'edited' ? 'Editado por você' : source === 'gemini' ? 'Gerado por IA · revise' : 'Template local, sem IA'}
+          {script.origin === 'edited' ? 'Editado por você' : isAi ? 'Gerado por IA · revise' : 'Template local, sem IA'}
         </Badge>
       </div>
       {aiErrorBox}

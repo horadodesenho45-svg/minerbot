@@ -14,13 +14,14 @@ import {
 import { Input } from '@/components/ui/input'
 import { styleLabel } from '@/lib/studio/options'
 import { StorageQuotaError, projectStore } from '@/lib/studio/project-store'
+import { scriptProviderLabel } from '@/lib/studio/script-source'
 import type { VideoProject } from '@/lib/studio/types'
 
 const dateFmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 function status(project: VideoProject) {
   if (project.scenes.length) return 'Storyboard pronto'
-  if (project.script) return 'Roteiro'
+  if (project.script) return `Roteiro · ${scriptProviderLabel(project.script)}`
   if (project.product) return 'Rascunho'
   return 'Sem produto'
 }

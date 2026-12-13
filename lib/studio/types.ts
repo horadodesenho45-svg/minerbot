@@ -63,6 +63,10 @@ export interface StudioProduct {
   imageRightsConfirmed: boolean
 }
 
+/** Generator that produced a script. "gemini" also covers legacy AI scripts saved before Groq was tracked. */
+export type ScriptSource = 'template' | 'gemini' | 'groq'
+export type ScriptOrigin = ScriptSource | 'edited'
+
 export interface VideoScript {
   hook: string
   intro: string
@@ -71,9 +75,11 @@ export interface VideoScript {
   development: string
   cta: string
   /** Current state so the UI can label it honestly. */
-  origin: 'template' | 'gemini' | 'edited'
+  origin: ScriptOrigin
   /** Generator that produced the base text; absent in older projects (template). */
-  source?: 'template' | 'gemini'
+  source?: ScriptSource
+  /** Model that generated an AI script; absent in templates and in AI scripts saved before provider tracking. */
+  model?: string
   templateVariant: number
 }
 

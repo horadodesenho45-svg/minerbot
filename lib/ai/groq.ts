@@ -9,6 +9,7 @@ import type { GenerateOptions, GenerateResult } from './gemini'
 
 const API_URL = 'https://api.groq.com/openai/v1/chat/completions'
 const MODEL_PATTERN = /^[a-z0-9][a-z0-9.\-_/:]{1,99}$/i
+const REASONING_MODEL_PATTERN = /(^|\/)gpt-oss-/i
 
 export function getGroqConfig() {
   const apiKey = process.env.GROQ_API_KEY?.trim()
@@ -44,6 +45,8 @@ export async function generateWithGroq(options: GenerateOptions): Promise<Genera
     temperature: options.temperature ?? 0.7,
     max_tokens: options.maxOutputTokens ?? 1024,
     ...(wantsJson ? { response_format: { type: 'json_object' } } : {}),
+    // gpt-oss reasoning tokens count against max_tokens; at the default effort they can crowd out the JSON answer.
+    ...(REASONING_MODEL_PATTERN.test(config.model) ? { reasoning_effort: 'low' } : {}),
   }
 
   let response: Response
@@ -61,6 +64,16 @@ export async function generateWithGroq(options: GenerateOptions): Promise<Genera
   }
 
   const data = (await response.json().catch(() => null)) as GroqResponse | null
+
+  // Groq rejects malformed or truncated JSON-mode output with a 400; surface it as an empty answer so callers can retry.
+  if (response.status === 400 && data?.error?.code === 'json_validate_failed') {
+    return {
+      text: '',
+      model: config.model,
+      finishReason: 'json_validate_failed',
+      usage: { promptTokens: null, outputTokens: null, totalTokens: null },
+    }
+  }
 
   if (!response.ok) {
     throw new AiError(
