@@ -226,9 +226,8 @@ export function validateScriptDraft(draft: ScriptDraft, product: ProductEvidence
       issues.push({ field: 'claims', rule: 'evidence', excerpt: claim.evidence.slice(0, 120), message: 'A evidência citada não existe nos dados do produto.' })
       continue
     }
-    if (groundedRatio(normalizeText(claim.text), corpus.text) < 0.5) {
-      issues.push({ field: 'claims', rule: 'unsupported_claim', excerpt: claim.text.slice(0, 120), message: 'Afirmação que vai além da evidência citada.' })
-    }
+    // Claim text echoes narration (camera directions, questions), so it gets the same checks as the spoken fields.
+    checkText('claims', claim.text, corpus, issues)
   }
 
   const seen = new Set<string>()
