@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { generateContent, geminiErrorPayload } from '@/lib/ai/gemini'
+import { aiErrorPayload } from '@/lib/ai/errors'
+import { generateText } from '@/lib/ai/provider'
 import { SCRIPT_RESPONSE_SCHEMA, SCRIPT_SYSTEM_PROMPT, buildScriptPrompt, parseScriptRequest, sanitizeScript } from '@/lib/studio/ai-script'
 
 export const dynamic = 'force-dynamic'
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
   const variant = Number.isInteger(variantInput) && (variantInput as number) >= 0 && (variantInput as number) < 50 ? (variantInput as number) : 0
 
   try {
-    const result = await generateContent({
+    const result = await generateText({
       system: SCRIPT_SYSTEM_PROMPT,
       prompt: buildScriptPrompt(parsed.value, variant),
       responseSchema: SCRIPT_RESPONSE_SCHEMA,
@@ -36,13 +37,13 @@ export async function POST(request: Request) {
     const script = sanitizeScript(result.text, parsed.value, variant)
     if (!script) {
       return NextResponse.json(
-        { error: { httpStatus: 200, code: 'INVALID_OUTPUT', message: `O Gemini devolveu um roteiro incompleto (finishReason: ${result.finishReason ?? 'desconhecido'}).` } },
+        { error: { httpStatus: 200, code: 'INVALID_OUTPUT', message: `${result.label} devolveu um roteiro incompleto (finishReason: ${result.finishReason ?? 'desconhecido'}).` } },
         { status: 502 },
       )
     }
-    return NextResponse.json({ script, model: result.model, usage: result.usage })
+    return NextResponse.json({ script, provider: result.provider, providerLabel: result.label, model: result.model, usage: result.usage })
   } catch (error) {
-    const payload = geminiErrorPayload(error)
+    const payload = aiErrorPayload(error)
     const status = payload.code === 'NOT_CONFIGURED' ? 503 : payload.httpStatus === 429 ? 429 : 502
     return NextResponse.json({ error: payload }, { status })
   }

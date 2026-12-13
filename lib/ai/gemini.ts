@@ -1,4 +1,5 @@
 import 'server-only'
+import { AiError, aiErrorPayload, scrubSecrets } from './errors'
 
 /**
  * Minimal server-side client for the Gemini API (Google AI Studio key).
@@ -9,18 +10,7 @@ import 'server-only'
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models'
 const MODEL_PATTERN = /^[a-z0-9][a-z0-9.\-]{1,79}$/i
 
-export class GeminiError extends Error {
-  constructor(
-    /** HTTP status returned by the API, or 0 when the request never reached it. */
-    readonly httpStatus: number,
-    /** Google RPC status, e.g. RESOURCE_EXHAUSTED, PERMISSION_DENIED. */
-    readonly apiStatus: string,
-    message: string,
-  ) {
-    super(message)
-    this.name = 'GeminiError'
-  }
-}
+const GeminiError = AiError
 
 interface GeminiConfig {
   apiKey: string
@@ -34,13 +24,7 @@ export function getGeminiConfig(): GeminiConfig | null {
   return { apiKey, model }
 }
 
-function scrub(text: string, apiKey: string) {
-  return text
-    .split(apiKey)
-    .join('[redacted]')
-    .replace(/AIza[0-9A-Za-z_\-]{20,}/g, '[redacted]')
-    .slice(0, 600)
-}
+const scrub = scrubSecrets
 
 export interface GenerateOptions {
   system?: string
@@ -130,9 +114,4 @@ export async function generateContent(options: GenerateOptions): Promise<Generat
   }
 }
 
-export function geminiErrorPayload(error: unknown) {
-  if (error instanceof GeminiError) {
-    return { httpStatus: error.httpStatus, code: error.apiStatus, message: error.message }
-  }
-  return { httpStatus: 0, code: 'INTERNAL', message: 'Erro inesperado ao processar a resposta do Gemini.' }
-}
+export const geminiErrorPayload = aiErrorPayload

@@ -72,7 +72,7 @@ export function ScriptPanel({
         setAiError({
           httpStatus: data?.error?.httpStatus ?? res.status,
           code: data?.error?.code ?? 'UNKNOWN',
-          message: data?.error?.message ?? 'Não foi possível gerar o roteiro com o Gemini.',
+          message: data?.error?.message ?? 'Não foi possível gerar o roteiro com a IA.',
         })
         return
       }
@@ -87,7 +87,7 @@ export function ScriptPanel({
   const aiErrorBox = aiError && (
     <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs leading-relaxed text-foreground">
       <span className="font-medium">
-        Gemini indisponível ({aiError.code}
+        IA indisponível ({aiError.code}
         {aiError.httpStatus ? ` · HTTP ${aiError.httpStatus}` : ''}).
       </span>{' '}
       {aiError.message} Você pode usar o template local.
@@ -115,7 +115,7 @@ export function ScriptPanel({
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => generateWithAi(0)} disabled={aiLoading}>
                 {aiLoading ? <Loader2 data-icon="inline-start" className="animate-spin" aria-hidden="true" /> : <Sparkles data-icon="inline-start" aria-hidden="true" />}
-                {aiLoading ? 'Gerando com Gemini…' : 'Gerar com Gemini'}
+                {aiLoading ? 'Gerando com IA…' : 'Gerar com IA'}
               </Button>
               <Button variant="outline" onClick={() => onChange(generateScript(product, settings, 0))} disabled={aiLoading}>
                 <FileText data-icon="inline-start" aria-hidden="true" />
@@ -159,7 +159,7 @@ export function ScriptPanel({
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="secondary">
           {source === 'gemini'
-            ? `Gemini · variação ${script.templateVariant + 1}`
+            ? `IA · variação ${script.templateVariant + 1}`
             : `Modelo ${script.templateVariant + 1} de ${SCRIPT_VARIANT_COUNT}`}
         </Badge>
         <Badge variant="outline">

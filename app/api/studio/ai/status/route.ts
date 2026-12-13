@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server'
-import { generateContent, geminiErrorPayload, getGeminiConfig } from '@/lib/ai/gemini'
+import { aiErrorPayload } from '@/lib/ai/errors'
+import { generateText, getProviderStatus } from '@/lib/ai/provider'
 
 export const dynamic = 'force-dynamic'
 
 /**
- * Diagnostic ping for the Gemini integration. Disabled in production;
+ * Diagnostic ping for the configured AI provider. Disabled in production;
  * returns only status codes and messages, never credentials.
  */
 export async function GET() {
@@ -12,22 +13,24 @@ export async function GET() {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }
 
-  const config = getGeminiConfig()
-  const base = {
-    environment: process.env.VERCEL_ENV ?? 'local',
-    configured: Boolean(config),
-    model: config?.model ?? null,
-  }
-  if (!config) {
+  const status = getProviderStatus()
+  const base = { environment: process.env.VERCEL_ENV ?? 'local', ...status }
+  if (!status.provider) {
     return NextResponse.json(
-      { ...base, ok: false, error: { httpStatus: 0, code: 'NOT_CONFIGURED', message: 'Variáveis do Gemini ausentes neste ambiente.' } },
+      { ...base, ok: false, error: { httpStatus: 0, code: 'INVALID_PROVIDER', message: 'AI_PROVIDER tem um valor não suportado. Use "groq" ou "gemini".' } },
+      { status: 503 },
+    )
+  }
+  if (!status.configured) {
+    return NextResponse.json(
+      { ...base, ok: false, error: { httpStatus: 0, code: 'NOT_CONFIGURED', message: `Variáveis do provedor ${status.label} ausentes neste ambiente.` } },
       { status: 503 },
     )
   }
 
   const started = Date.now()
   try {
-    const result = await generateContent({
+    const result = await generateText({
       prompt: 'Responda somente com a palavra: ok',
       maxOutputTokens: 512,
       temperature: 0,
@@ -42,6 +45,6 @@ export async function GET() {
       usage: result.usage,
     })
   } catch (error) {
-    return NextResponse.json({ ...base, ok: false, latencyMs: Date.now() - started, error: geminiErrorPayload(error) }, { status: 502 })
+    return NextResponse.json({ ...base, ok: false, latencyMs: Date.now() - started, error: aiErrorPayload(error) }, { status: 502 })
   }
 }
